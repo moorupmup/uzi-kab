@@ -92,7 +92,7 @@ impl Database {
         if ![1,2,3].contains(&version) {return Err("Версия базы не поддерживается этой программой.".into())}
         Ok(c)
     }
-    pub(crate) fn template_hidden(c:&Connection,id:i64)->Result<bool,String>{if c.query_row("SELECT count(*) FROM templates WHERE id=?",[id],|r|r.get::<_,i64>(0)).map_err(err)?==0{return Self::source_template_hidden(c,id)}Ok(Self::template_settings(c,id)?["hidden"]==true)}
+    pub(crate) fn template_hidden(c:&Connection,id:i64)->Result<bool,String>{if c.query_row("SELECT count(*) FROM templates WHERE id=?",[id],|r|r.get::<_,i64>(0)).map_err(err)?==0{return Self::source_template_hidden(c,id)}Ok(Self::unavailable_template(c,id)?||Self::template_settings(c,id)?["hidden"]==true)}
     pub(crate) fn source_template_hidden(c:&Connection,id:i64)->Result<bool,String>{
         let source:i64=c.query_row("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='legacy_book'",[],|r|r.get(0)).map_err(err)?;
         if source==0{return Ok(false)}
@@ -100,7 +100,7 @@ impl Database {
     }
     pub fn info(&self)->Result<Value,String> {
         let c=self.open()?;
-        let mut templates=rows(&c,"SELECT * FROM templates ORDER BY name",[])?;
+        let mut templates=Vec::new();for kind in rows(&c,"SELECT * FROM templates ORDER BY name",[])?{if !Self::unavailable_template(&c,kind["id"].as_i64().unwrap())?{templates.push(kind);}}
         for t in &mut templates{*t=Self::template_settings(&c,t["id"].as_i64().unwrap())?;t["formSnapshot"]=Self::current_form(&c,t["id"].as_i64().unwrap())?;}
         Ok(json!({"path":self.path.to_string_lossy(),"patients":c.query_row("SELECT count(*) FROM patients WHERE hidden=0",[],|r|r.get::<_,i64>(0)).map_err(err)?,"studies":c.query_row("SELECT count(*) FROM studies",[],|r|r.get::<_,i64>(0)).map_err(err)?,"templates":templates,"doctors":rows(&c,"SELECT id,name FROM doctors WHERE hidden=0 ORDER BY name",[])?,"migration":c.query_row("SELECT value FROM metadata WHERE key='migration'",[],|r|r.get::<_,String>(0)).map_err(err)?}))
     }

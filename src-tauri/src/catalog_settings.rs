@@ -91,9 +91,10 @@ impl Database{
   let code=value["code"].as_str().unwrap_or("").to_string();value["formCode"]=json!(code);value["version"]=versions()[&code].clone();if value["version"].is_null(){value["version"]=json!("1")}
   value["revision"]=json!(0);value["hidden"]=json!(Self::source_template_hidden(c,id)?);value["gender"]=json!(source_gender(c,&code)?);value["options"]=json!({});Ok(value)
  }
- pub fn catalog_settings(&self)->Result<Value,String>{let c=self.open()?;let mut kinds=Vec::new();for t in rows(&c,"SELECT id FROM templates ORDER BY name",[])?{kinds.push(Self::template_settings(&c,t["id"].as_i64().unwrap())?)}let source=catalog();let presets:Vec<Value>=source.as_object().unwrap().keys().filter_map(|key|{let (code,version)=key.rsplit_once('_')?;supported(code,version).then(||json!({"key":key,"code":code,"version":version,"definitions":source[key]}))}).collect();Ok(json!({"templates":kinds,"presets":presets}))}
+ pub fn catalog_settings(&self)->Result<Value,String>{let c=self.open()?;let mut kinds=Vec::new();for t in rows(&c,"SELECT id FROM templates ORDER BY name",[])?{if !Self::unavailable_template(&c,t["id"].as_i64().unwrap())?{kinds.push(Self::template_settings(&c,t["id"].as_i64().unwrap())?)}}let source=catalog();let presets:Vec<Value>=source.as_object().unwrap().keys().filter_map(|key|{let (code,version)=key.rsplit_once('_')?;(!crate::study_availability::unavailable(code)&&supported(code,version)).then(||json!({"key":key,"code":code,"version":version,"definitions":source[key]}))}).collect();Ok(json!({"templates":kinds,"presets":presets}))}
  pub fn save_catalog_settings(&self,input:CatalogInput)->Result<Value,String>{
   if input.name.trim().is_empty()||input.name.chars().count()>200||!["","M","F"].contains(&input.gender.as_str()){return Err("Укажите название и допустимый пол пациента.".into())}
+  if crate::study_availability::unavailable(&input.form_code){return Err("Этот вид исследования больше не используется для новых протоколов.".into())}
   if !supported(&input.form_code,&input.version){return Err("Эта форма ещё не перенесена. Выберите доступную форму.".into())}
   let key=format!("{}_{}",input.form_code,input.version);let source=catalog();let defs=source[&key].as_array().ok_or("Форма не найдена")?;
   let opts=input.options.as_object().ok_or("Неверный справочник вариантов")?;

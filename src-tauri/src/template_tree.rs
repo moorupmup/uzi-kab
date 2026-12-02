@@ -80,7 +80,7 @@ impl Database{
   }
   if !changed.is_empty(){crate::security::audit(&tx,&format!("template_{}",input.action),result_id)?;}
   nodes.sort_by_key(|e|(position(e),id(e)));
-  let entry=nodes.iter().find(|e|id(e)==result_id).cloned();tx.commit().map_err(err)?;Ok(json!({"entry":entry,"entries":nodes}))
+  let entry=nodes.iter().find(|e|id(e)==result_id).cloned();let nodes=Self::available_user_templates(&tx,nodes)?;tx.commit().map_err(err)?;Ok(json!({"entry":entry,"entries":nodes}))
  }
 }
 #[cfg(test)]mod tests{

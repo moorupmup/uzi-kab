@@ -105,7 +105,7 @@ pub(crate) fn book_text(value:rusqlite::types::ValueRef<'_>)->String {
 }
 const CP1251:&str="ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”•–—�™љ›њќћџ ЎўЈ¤Ґ¦§Ё©Є«¬­®Ї°±Ііґµ¶·ё№є»јЅѕїАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя";
 impl Database {
-    pub fn user_templates(&self)->Result<Value,String>{Ok(json!(Self::user_templates_from(&self.open()?)?))}
+    pub fn user_templates(&self)->Result<Value,String>{let c=self.open()?;Ok(json!(Self::available_user_templates(&c,Self::user_templates_from(&c)?)?))}
     pub(crate) fn source_user_templates_from(c:&rusqlite::Connection)->Result<Vec<Value>,String>{
         let exists:i64=c.query_row("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='legacy_book_users'",[],|r|r.get(0)).map_err(err)?;
         let entries=if exists==0{vec![]}else{

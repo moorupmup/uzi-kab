@@ -42,6 +42,9 @@ fn latest() -> Result<Option<(String, Asset)>, String> {
 }
 #[tauri::command]
 pub async fn check_update() -> Result<UpdateInfo, String> {
+    if cfg!(debug_assertions) {
+        return Ok(UpdateInfo {current: env!("CARGO_PKG_VERSION").into(), version: None, error: None});
+    }
     tauri::async_runtime::spawn_blocking(|| {
         let error_path = std::env::current_exe().map_err(err)?.with_extension("update-error.txt");
         let error = fs::read_to_string(&error_path).ok();
@@ -178,6 +181,14 @@ fn replace(plan: &Plan) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(debug_assertions)]
+    fn development_check_skips_updates() {
+        let result = tauri::async_runtime::block_on(check_update()).unwrap();
+        assert_eq!(result.current, env!("CARGO_PKG_VERSION"));
+        assert!(result.version.is_none());
+        assert!(result.error.is_none());
+    }
     fn release(tag: &str) -> Release { Release {tag_name: tag.into(),draft:false,prerelease:false,assets:vec![Asset {name:"Кабинет УЗИ.exe".into(),browser_download_url:format!("{PREFIX}{tag}/app.exe"),size:123,digest:Some(format!("sha256:{}", "a".repeat(64)))}]} }
     #[test] fn compares_versions_numerically() {
         assert!(select(release("v0.10.0"), "0.9.0").unwrap().is_some());

@@ -6,6 +6,7 @@ mod records;
 mod template_tree;
 mod catalog_settings;
 mod form_revisions;
+mod study_availability;
 mod lifecycle;
 mod doctors;
 mod reports;

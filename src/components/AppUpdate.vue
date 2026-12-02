@@ -15,7 +15,7 @@ const status = computed(() => percent.value < 100 ? `Скачиваем обно
 let timer: ReturnType<typeof setInterval> | undefined, unlisten: UnlistenFn | undefined
 let checking = false, disposed = false
 async function check() {
-  if (!desktop || busy.value || checking) return
+  if (import.meta.env.DEV || !desktop || busy.value || checking) return
   checking = true
   try {
     const result = await command<{ current: string; version: string | null; error?: string }>('check_update')
@@ -40,6 +40,7 @@ async function update() {
 onMounted(async () => {
   if (!desktop) return
   current.value = await getVersion().catch(() => metadata.version)
+  if (import.meta.env.DEV) return
   const stop = await listen<number>('update-progress', event => { percent.value = event.payload })
   if (disposed) { stop(); return }
   unlisten = stop
