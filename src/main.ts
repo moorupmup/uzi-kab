@@ -17,10 +17,11 @@ const router = createRouter({ history: createWebHashHistory(), routes: [
   { path: '/studies/new/:patientId', component: StudyEditor },
   { path: '/studies/:id', component: StudyEditor },
   { path: '/database', component: DatabaseSettings },
-  { path: '/account', component: ()=>import('./views/AccountSettings.vue') },
+  { path: '/account', redirect: '/' },
   { path: '/templates', component: ()=>import('./views/TemplateIndex.vue') },
   { path: '/statistics', component: ()=>import('./views/Statistics.vue') },
-  { path: '/users', component: ()=>import('./views/Users.vue') },
+  { path: '/doctors', component: ()=>import('./views/Doctors.vue') },
+  { path: '/users', redirect: '/doctors' },
   { path: '/orphans', redirect: '/studies' },
   { path: '/bundles/:id', component: ()=>import('./views/BundleView.vue') }
 ] })

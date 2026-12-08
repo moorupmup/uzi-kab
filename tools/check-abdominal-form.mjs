@@ -46,12 +46,16 @@ await page.route('**/__archive/*',async route=>{
   ...study(args.id,fixture,{}),title:fixture.code,legacy_version:fixture.version,templateCode:fixture.code
  }})
  if(name==='save_study'){saved=args.input;return route.fulfill({json:100})}
- const data={auth_status:{setupRequired:false,user:{id:1,name:'Тестовый врач',role:'doctor',doctorId:1}},check_update:{current:'1.1.0',version:null},database_info:{patients:1,studies:1,templates:[{id:80,name:'УЗИ брюшной полости',code:'BROOHO',formCode:'brooho',version:'1',formSnapshot:current}],doctors:[{id:1,name:'Тестовый врач'}]},patient_detail:{patient:{id:1,name:'Тестовый пациент',gender:'M',birthdate:'2000-01-01'},studies:[]},list_attachments:[],user_templates:entries,study_detail:args.id===900?study(900,original,{description:{value:'Прежнее описание',type:'text'},one_o:{value:'631',type:'checkbox'}}):study(100,current,saved?.fields||{})}[name]
+ const data={auth_status:{setupRequired:false,user:{id:1,name:'Тестовый врач',role:'doctor',doctorId:1}},check_update:{current:'1.1.0',version:null},database_info:{patients:1,studies:1,templates:[{id:80,name:'УЗИ брюшной полости',code:'BROOHO',formCode:'brooho',version:'1',formSnapshot:current}],doctors:[{id:1,name:'Тестовый врач'}]},patient_detail:{patient:{id:1,name:'Тестовый пациент',gender:'M',birthdate:'2000-01-01'},studies:[]},list_attachments:[],user_templates:entries,study_detail:args.id===900?study(900,original,{description:{value:'Прежнее описание',type:'text'},one_o:{value:'631',type:'checkbox'}}):{...study(100,current,saved?.fields||{}),addition:saved?.addition||'',conclusion:saved?.conclusion||'Тестовое заключение'}}[name]
  if(data===undefined)throw Error('Unexpected command: '+name)
  return route.fulfill({json:data})
 })
 const field=key=>page.locator(`[data-field="${key}"]`)
-async function choose(key,label){await field(key).getByRole('combobox').click();await page.getByRole('option',{name:label,exact:true}).click()}
+async function choose(key,label){
+ const definition=current.definitions.find(field=>field.key===key),value=definition?.options?.find(option=>option.label===label)?.value
+ const group=definition?.selectGroups?.findIndex(group=>group.values.includes(value))??0
+ await field(key).getByRole('combobox').nth(Math.max(0,group)).click();await page.getByRole('option',{name:label,exact:true}).click()
+}
 async function openTemplates(control,expected){
  const size=await control.evaluate(button=>({width:button.offsetWidth,height:button.offsetHeight}))
  expect(size).toEqual({width:34,height:34})
@@ -122,33 +126,105 @@ try{
  await expect(field('jelch_ob').locator('input')).toHaveValue('18.83')
  await field('jelch_sh').locator('input').fill('')
  await expect(field('jelch_ob').locator('input')).toHaveValue('')
- await choose('kontur','четкие');await choose('stenki','утолщены');await choose('soderg','умеренное количество застойного содержимого')
+ await expect(field('kontur').getByRole('combobox')).toHaveCount(2)
+ const even=field('kontur').getByRole('combobox',{name:'Контуры: Ровность',exact:true})
+ const clear=field('kontur').getByRole('combobox',{name:'Контуры: Чёткость',exact:true})
+ await even.click();await expect(page.getByRole('option')).toHaveText(['Не указано','ровные','неровные']);await page.keyboard.press('Escape')
+ await clear.click();await expect(page.getByRole('option')).toHaveText(['Не указано','четкие','нечёткие']);await page.keyboard.press('Escape')
+ for(const a of ['ровные','неровные'])for(const b of ['четкие','нечёткие']){
+  await choose('kontur',a);await choose('kontur',b);await expect(even).toContainText(a);await expect(clear).toContainText(b)
+ }
+ await even.focus();await page.keyboard.press('Enter');await expect(clear).toBeFocused()
+ await page.keyboard.press('Shift+Enter');await expect(even).toBeFocused()
+ await choose('kontur','Не указано');await expect(clear).toContainText('нечёткие')
+ await choose('kontur','ровные');await choose('kontur','четкие')
+ await choose('stenki','утолщены');await choose('soderg','умеренное количество застойного содержимого')
  await choose('forma_izm','Сокращён на тощак')
  // The legacy blank code means the organ is visible. Choose it by its stable
  // list position: the placeholder precedes the original blank choice.
  await field('forma_izm').getByRole('combobox').click();await page.getByRole('option').nth(1).click()
  await choose('struktura','неоднородная за счет')
- await (await openTemplates(field('pechen_str_text').getByRole('button',{name:/Шаблоны для поля/}),['Изменения структуры <тест>'])).getByRole('button',{name:'Вставить',exact:true}).click()
- await page.keyboard.press('Escape')
- await expect(field('pechen_str_text').locator('textarea')).toHaveValue('Изменения структуры <тест>')
+ await expect(field('pechen_str_text').locator('textarea,button')).toHaveCount(0)
+ await field('pechen_str_text').locator('input').focus();await expect(page.getByRole('dialog')).toHaveCount(0)
+ await field('pechen_str_text').locator('input').fill('Изменения структуры <тест>')
+ await expect(field('pechen_str_text').locator('input')).toHaveValue('Изменения структуры <тест>')
  const contentsTemplates=await openTemplates(field('v_polosti').getByRole('button',{name:'Выбрать из справочника',exact:true}),['Содержимое из справочника'])
  await contentsTemplates.getByRole('button',{name:'Вставить',exact:true}).click()
  await page.keyboard.press('Escape')
  await expect(field('v_polosti')).toContainText('Содержимое из справочника')
  await choose('struktura','однородная')
  await choose('struktura','неоднородная за счет')
- await expect(field('pechen_str_text').locator('textarea')).toHaveValue('Изменения структуры <тест>')
+ await expect(field('pechen_str_text').locator('input')).toHaveValue('Изменения структуры <тест>')
+ for(const key of ['sel_dl','sel_tol','sel_sh'])await expect(field(key)).toHaveCount(0)
+ const area=field('sel_obem').locator('input');await expect(area).toBeEditable();await area.fill('42,5')
+ await field('jelch_dl').locator('input').fill('65');await expect(area).toHaveValue('42,5')
+ await field('jelch_dl').locator('input').fill('60');await expect(area).toHaveValue('42,5')
+ for(const a of ['ровные','неровные'])for(const b of ['четкие','нечёткие']){
+  await choose('sel_kon',a);await choose('sel_kon',b)
+  await expect(field('sel_kon').getByRole('combobox').nth(0)).toContainText(a)
+  await expect(field('sel_kon').getByRole('combobox').nth(1)).toContainText(b)
+ }
+ await choose('sel_kon','неровные');await choose('sel_kon','нечёткие')
+ for(const width of [1440,960,600]){
+  await page.setViewportSize({width,height:1000})
+  await field('pechen_str_text').locator('input').scrollIntoViewIfNeeded();await page.screenshot({path:`.tools/abdominal-check/liver-input-${width}.png`})
+  await area.scrollIntoViewIfNeeded();await page.screenshot({path:`.tools/abdominal-check/spleen-${width}.png`})
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Page overflow at '+width)
+ }
+ await page.setViewportSize({width:1440,height:1000})
  await choose('r_pochka','расположена в обычном месте')
  await choose('l_pochka','расположена в обычном месте')
  for(const side of ['r','l']){
+  const contour=`${side}_kontur_poch`
+  await expect(field(contour).getByRole('combobox')).toHaveCount(2)
+  for(const a of ['ровные','неровные'])for(const b of ['четкие','нечёткие']){
+   await choose(contour,a);await choose(contour,b)
+   await expect(field(contour).getByRole('combobox').nth(0)).toContainText(a)
+   await expect(field(contour).getByRole('combobox').nth(1)).toContainText(b)
+  }
+  await choose(contour,side==='r'?'ровные':'неровные');await choose(contour,side==='r'?'нечёткие':'четкие')
+  const thickness=`${side}_tolsh_paren_1`
+  for(const n of [2,3])await expect(field(`${side}_tolsh_paren_${n}`)).toHaveCount(0)
+  await field(thickness).locator('input').fill(side==='r'?'14':'17')
+  const echo=`${side}_eho_paren`
+  await expect(field(echo).getByRole('combobox')).toHaveCount(2)
+  for(const a of ['не изменена','повышена','понижена'])for(const b of ['истончена','утолщена']){
+   await choose(echo,a);await choose(echo,b)
+   await expect(field(echo).getByRole('combobox').nth(0)).toContainText(a)
+   await expect(field(echo).getByRole('combobox').nth(1)).toContainText(b)
+  }
+  await choose(echo,side==='r'?'повышена':'понижена');await choose(echo,side==='r'?'истончена':'утолщена')
   const chash=`${side}_chash`
   await choose(chash,current.definitions.find(definition=>definition.key===chash).options.find(option=>option.value==='140').label)
+  const detailKeys=[`${side}_chash_check`,`${side}_chash_local`,`${side}_chash_size`,`${side}_lohanki`,`${side}_lohan_size`]
+  await choose(chash,'не расширена')
+  for(const key of detailKeys)await expect(field(key)).toBeVisible()
+  await field(`${side}_chash_check`).getByRole('checkbox').check()
+  await choose(`${side}_chash_local`,current.definitions.find(d=>d.key===`${side}_chash_local`).options.find(o=>o.value==='174').label)
+  await field(`${side}_chash_size`).locator('input').fill(side==='r'?'4,5':'5,5')
+  await field(`${side}_lohanki`).getByRole('checkbox').check()
+  await field(`${side}_lohan_size`).locator('input').fill(side==='r'?'6,5':'7,5')
+  await choose(chash,'расширена');await choose(chash,'Не указано')
+  for(const key of detailKeys)await expect(field(key)).toHaveCount(0)
+  await choose(chash,'не расширена')
+  await expect(field(`${side}_chash_size`).locator('input')).toHaveValue(side==='r'?'4,5':'5,5')
   const key=`${side}_pochka_text`
   const dialog=await openTemplates(field(key).getByRole('button',{name:/Шаблоны для поля/}),['Фраза для обеих почек'])
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(field(key).locator('textarea')).toHaveValue('')
  }
+ for(const width of [1440,960,600]){
+  await page.setViewportSize({width,height:1000})
+  for(const side of ['r','l']){
+   await field(`${side}_kontur_poch`).scrollIntoViewIfNeeded()
+   await page.screenshot({path:`.tools/abdominal-check/kidney-${side}-${width}.png`})
+  }
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Kidney controls overflow at '+width)
+ }
+ await page.setViewportSize({width:1440,height:1000})
+ await expect(page.locator('#study-recommendations + #study-conclusion')).toBeVisible()
+ await expect(page.locator('.study-contents a').last()).toHaveText('Заключение')
  const addition=await openTemplates(page.getByRole('button',{name:'Шаблоны для поля «Дополнение и рекомендации»'}),['Фраза рекомендации'])
  await addition.getByRole('button',{name:'Вставить',exact:true}).click()
  await page.keyboard.press('Escape')
@@ -174,11 +250,40 @@ try{
  await expect(conclusion).toBeFocused()
  await page.getByRole('button',{name:'Сохранить черновик',exact:true}).click()
  await expect(page).toHaveURL(/studies\/100$/)
+ for(const side of ['r','l']){
+  const key=`${side}_kontur_poch`,expected=side==='r'?['ровные','нечёткие']:['неровные','четкие']
+  if(saved.fields[`${side}_chash`].value!=='139')throw Error('Non-dilated collecting system must survive save')
+  await expect(field(`${side}_chash_size`).locator('input')).toHaveValue(side==='r'?'4,5':'5,5')
+  await expect(field(`${side}_lohan_size`).locator('input')).toHaveValue(side==='r'?'6,5':'7,5')
+  const thickness=`${side}_tolsh_paren_1`,expectedThickness=side==='r'?'14':'17'
+  if(saved.fields[thickness].value!==expectedThickness)throw Error('Parenchyma thickness must survive save: '+side)
+  await expect(field(thickness).locator('input')).toHaveValue(expectedThickness)
+  const echo=`${side}_eho_paren`,echoValue=side==='r'?'717_thin':'718_thick'
+  if(saved.fields[echo].value!==`preset_brooho_parenchyma_${echoValue}`)throw Error('Echogenicity and thickness choices must survive save: '+side)
+  for(const [index,label] of (side==='r'?['повышена','истончена']:['понижена','утолщена']).entries())await expect(field(echo).getByRole('combobox').nth(index)).toContainText(label)
+  if(saved.fields[key].value!==`preset_brooho_contour_${side==='r'?'120_unclear':'121_clear'}`)throw Error('Kidney choices must survive save independently: '+side)
+  for(const [index,label] of expected.entries())await expect(field(key).getByRole('combobox').nth(index)).toContainText(label)
+ }
+ if(saved.fields.sel_obem.value!=='42,5'||saved.fields.sel_kon.value!=='preset_brooho_contour_121_unclear')throw Error('Spleen area and both contour choices must survive save')
+ await expect(field('sel_obem').locator('input')).toHaveValue('42,5')
+ await expect(field('pechen_str_text').locator('input')).toHaveValue('Изменения структуры <тест>')
+ if(saved.fields.kontur.value!=='preset_brooho_contour_120_clear')throw Error('Both liver contour choices must survive save')
+ await expect(field('kontur').getByRole('combobox').nth(0)).toContainText('ровные')
+ await expect(field('kontur').getByRole('combobox').nth(1)).toContainText('четкие')
  if(saved.fields.r1_obraz1.value!=='12'||saved.fields.m_seg1.value!=='609')throw Error('Hidden values did not survive save')
  if(saved.fields.pechen_str_text.value!=='Изменения структуры <тест>'||saved.fields.v_polosti.value!=='Содержимое из справочника'||saved.fields.struktura.value!=='125')throw Error('Dictionary choices did not survive save')
  await page.getByRole('button',{name:'Ещё',exact:true}).click();await page.getByRole('menuitem',{name:'Предпросмотр документа'}).click()
  await expect(page.locator('.legacy-protocol').last()).toContainText('Изменения структуры <тест>')
  await expect(page.locator('.legacy-protocol').last()).toContainText('Содержимое из справочника')
+ await expect(page.locator('.legacy-protocol').last()).toContainText('ровные, четкие')
+ await expect(page.locator('.legacy-protocol').last()).toContainText('Площадь 42,5 см2')
+ await expect(page.locator('.legacy-protocol').last()).toContainText(/Правая почка[\s\S]*Контуры ровные, нечёткие[\s\S]*Толщина паренхимы в средней трети\s+14\s+мм[\s\S]*Эхогенность паренхимы повышена, истончена[\s\S]*Левая почка[\s\S]*Контуры неровные, четкие[\s\S]*Толщина паренхимы в средней трети\s+17\s+мм[\s\S]*Эхогенность паренхимы понижена, утолщена/)
+ await expect(page.locator('.legacy-protocol').last()).toContainText('неровные, нечёткие')
+ for(const size of ['4,5','5,5','6,5','7,5'])await expect(page.locator('.legacy-protocol').last()).toContainText(size)
+ await expect(page.locator('.legacy-protocol').last()).toContainText('Дополнительные параметры:')
+ await expect(page.locator('.document-sheet [data-document-section]')).toHaveCount(2)
+ await expect(page.locator('.document-sheet [data-document-section]').last()).toHaveAttribute('data-document-section','conclusion')
+ await page.emulateMedia({media:'print'});await page.pdf({path:'.tools/abdominal-check/final-protocol.pdf',preferCSSPageSize:true,printBackground:true});await page.emulateMedia({media:'screen'})
  await page.screenshot({path:'.tools/abdominal-check/preview.png',fullPage:true})
  await page.getByRole('button',{name:'Вернуться к редактированию',exact:true}).click()
  await page.locator('.study-contents a').filter({hasText:'Левая почка'}).click()
@@ -187,6 +292,14 @@ try{
  if(stickyTop<0||stickyTop>30)throw Error('Contents did not remain sticky: '+stickyTop)
  for(const width of [1440,960,600]){await page.setViewportSize({width,height:1000});await page.screenshot({path:`.tools/abdominal-check/editor-${width}.png`,fullPage:true});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Page overflow at '+width)}
  await page.goto('http://127.0.0.1:24681/#/studies/900')
+ await expect(field('kontur').getByRole('combobox')).toHaveCount(1)
+ for(const side of ['r','l'])await expect(field(`${side}_kontur_poch`).getByRole('combobox')).toHaveCount(1)
+ for(const side of ['r','l']){
+  for(const n of [1,2,3])await expect(field(`${side}_tolsh_paren_${n}`).locator('input')).toHaveCount(1)
+  await expect(field(`${side}_eho_paren`).getByRole('combobox')).toHaveCount(1)
+ }
+ await expect(field('pechen_str_text').locator('textarea')).toHaveCount(1)
+ for(const key of ['sel_dl','sel_tol','sel_sh'])await expect(field(key).locator('input')).toHaveCount(1)
  await expect(page.getByLabel('Протокол',{exact:true})).toHaveValue('Прежнее описание')
  await openTemplates(page.getByRole('button',{name:'Шаблоны для поля «Протокол»'}),['Фраза общего описания'])
  await page.keyboard.press('Escape')
@@ -232,6 +345,6 @@ try{
   else await expect(page.getByLabel('Протокол',{exact:true})).toBeVisible()
  }
  if(errors.length)throw Error(errors.join('\n'))
- await fs.writeFile('docs/abdominal-form-check.json',JSON.stringify({date:'2026-11-18',defaultSourceLayout:true,newForm:true,hiddenFields:true,dictionarySections:true,dictionarySave:true,printedText:true,oldFormPreserved:true,widths:[1440,960,600],sourceVersions:sourceForms.length,pageErrors:errors},null,2)+'\n')
+ await fs.writeFile('docs/abdominal-form-check.json',JSON.stringify({date:'2026-12-08',collectingDetailsForBothChoices:true,collectingDetailsSaveAndPrint:true,conclusionLast:true,kidneySingleParenchymaThickness:true,kidneyEchogenicityPairs:6,kidneyContourPairs:4,kidneyContoursIndependent:true,kidneyContoursSaveAndPrint:true,liverStructurePlainInput:true,spleenAreaOnly:true,spleenManualAreaPreserved:true,spleenContourPairs:4,liverContourGroups:true,liverContourPairs:4,liverContourSaveAndPrint:true,defaultSourceLayout:true,newForm:true,hiddenFields:true,dictionarySections:true,dictionarySave:true,printedText:true,oldFormPreserved:true,widths:[1440,960,600],sourceVersions:sourceForms.length,pageErrors:errors},null,2)+'\n')
  console.log('Abdominal form: editor, dictionary selection, save, print and old snapshot passed')
 }finally{await browser.close();await server.close()}

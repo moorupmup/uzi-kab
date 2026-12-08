@@ -56,16 +56,32 @@ fn source_gender(c:&Connection,code:&str)->Result<String,String>{
   c.execute_batch("INSERT INTO studies(id,patient_id,date,template_id,doctor_id,title,conclusion,addition,fields_json,origin,status,legacy_version) VALUES(900,1,'2026-11-01',80,1,'Прежний протокол','Тест','','{\"kontur\":{\"value\":\"122\",\"type\":\"select\"},\"one_o\":{\"value\":\"631\",\"type\":\"checkbox\"},\"description\":{\"value\":\"Старое описание\",\"type\":\"text\"}}','native','final','1');").unwrap();
   let schema=rows(&c,"SELECT sql FROM sqlite_master ORDER BY name",[]).unwrap();let old=db.study(900).unwrap();
   assert!(old["formSnapshot"]["editor"].is_null());
-  let form=Database::current_form(&c,80).unwrap();assert_eq!(form["presetRevision"],1);assert_eq!(form["editor"]["hideDescription"],true);
+  let form=Database::current_form(&c,80).unwrap();assert_eq!(form["presetRevision"],6);assert_eq!(form["editor"]["hideDescription"],true);
   assert_eq!(rows(&c,"SELECT sql FROM sqlite_master ORDER BY name",[]).unwrap(),schema);
   let defs=form["definitions"].as_array().unwrap();let field=|key:&str|defs.iter().find(|d|d["key"]==key).unwrap();
   assert_eq!(field("one_o")["hidden"],true);assert_eq!(field("m_seg8")["hidden"],true);assert_eq!(field("pechen_str_text")["hidden"],true);
+  assert_eq!(field("pechen_str_text")["kind"],"getTextInput");assert_eq!(field("sel_obem")["calculated"],false);for key in ["sel_dl","sel_tol","sel_sh"]{assert_eq!(field(key)["hidden"],true);}
   assert_eq!(field("v_polosti")["referenceKey"],"v_polosti");assert_eq!(field("struktura")["options"][2]["referenceSection"],"str_text");
   let id=study(&db,None,80,json!({"forma_izm":{"value":"preset_brooho_fasting","type":"select"},"soderg":{"value":"preset_brooho_moderate","type":"select"},"v_polosti":{"value":"Текст из своего справочника","type":"textarea_users"}}),None);
   let saved=db.study(id).unwrap();assert_eq!(saved["formSnapshot"],form);assert_eq!(saved["fields"]["forma_izm"]["baseValue"],"__text");assert_eq!(saved["fields"]["soderg"]["label"],"умеренное количество застойного содержимого");
   study(&db,Some(900),80,old["fields"].clone(),None);assert_eq!(db.study(900).unwrap()["formSnapshot"],old["formSnapshot"]);assert_eq!(db.study(900).unwrap()["fields"]["description"]["value"],"Старое описание");
   let copy=study(&db,None,80,old["fields"].clone(),Some(900));assert_eq!(db.study(copy).unwrap()["formSnapshot"],old["formSnapshot"]);
   drop(c);clean(db)
+ }
+ #[test]fn grouped_choices_roundtrip_in_the_existing_fields(){
+  let db=fixture();let c=db.open().unwrap();let form=Database::current_form(&c,80).unwrap();
+  for key in ["kontur","sel_kon","r_kontur_poch","l_kontur_poch","r_eho_paren","l_eho_paren"]{
+   let definition=form["definitions"].as_array().unwrap().iter().find(|d|d["key"]==key).unwrap();
+   assert_eq!(definition["selectGroups"].as_array().unwrap().len(),2);
+   let options=definition["options"].as_array().unwrap().iter().filter(|o|o["parts"].is_array()).cloned().collect::<Vec<_>>();assert_eq!(options.len(),if key.ends_with("eho_paren"){6}else{4});
+   for option in options{
+    let id=study(&db,None,80,json!({key:{"value":option["value"],"type":"select","label":"Подмена"}}),None);
+    let saved=db.study(id).unwrap();assert_eq!(saved["fields"][key]["label"],option["label"]);assert_eq!(saved["fields"][key]["baseValue"],"__text");assert_eq!(saved["formSnapshot"],form);
+    study(&db,Some(id),80,saved["fields"].clone(),None);assert_eq!(db.study(id).unwrap()["fields"][key],saved["fields"][key]);
+   }
+  }
+  drop(c);
+  clean(db)
  }
  #[test]fn revised_options_roundtrip_through_settings_and_rebase_older_lists(){
   let db=fixture();let mut settings=config(&db);

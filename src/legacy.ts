@@ -1,6 +1,6 @@
 import templatesData from './legacy-templates.json'
 import dictionaryData from './legacy-dictionary.json'
-import type { FieldValue } from './types'
+import type { FieldValue,FormSnapshot } from './types'
 import {editorFields} from './editor-conditions'
 
 type Expression = [string, ...unknown[]]
@@ -16,7 +16,7 @@ export function resolveValue(field:FieldValue):string {
   return dictionary[field.value]??field.value
 }
 
-export function renderLegacy(code:string,version:string,fields:Record<string,FieldValue>) {
+export function renderLegacy(code:string,version:string,fields:Record<string,FieldValue>,snapshot?:FormSnapshot) {
   const key=code.toLowerCase()+'_'+version
   const nodes=templates[key]
   if(!nodes)return {supported:false,html:'',unknownValues:[] as string[],activeFields:[] as string[]}
@@ -30,6 +30,14 @@ export function renderLegacy(code:string,version:string,fields:Record<string,Fie
     semantics[name]=free?field.label!:resolveValue({value:field.baseValue??field.value,type:field.type})
     const base=field.baseValue??field.value
     if(['select','checkbox'].includes(field.type)&&field.value&&field.value!=='0'&&!free&&base!=='0'&&!(base in dictionary))unknownValues.push(name)
+  }
+  const definitions=snapshot?.code.toLowerCase()===code.toLowerCase()&&snapshot.version===version?snapshot.definitions:[]
+  function conditionExtension(expression:Expression){
+    const [type,left,right]=expression
+    if(type!=='equals'||!Array.isArray(left)||left[0]!=='get'||!Array.isArray(left[1])||left[1][0]!=='literal'||!Array.isArray(right)||right[0]!=='literal')return
+    const name=String(left[1][1]),field=fields[name],value=field?.baseValue??field?.value
+    return definitions?.find(definition=>definition.key===name)?.conditionExtensions?.find(extension=>
+      extension.values.includes(value)&&resolveValue({value:extension.equals,type:'select'})===right[1])
   }
   function evaluate(expression:Expression,semantic=false):unknown {
     const [type,a,b]=expression
@@ -45,7 +53,7 @@ export function renderLegacy(code:string,version:string,fields:Record<string,Fie
       case '&&':return Boolean(get(a as Expression))&&Boolean(get(b as Expression))
       case '||':return Boolean(get(a as Expression))||Boolean(get(b as Expression))
       case '+':return String(get(a as Expression))+String(get(b as Expression))
-      case 'equals':return get(a as Expression)===get(b as Expression)
+      case 'equals':return get(a as Expression)===get(b as Expression)||semantic&&Boolean(conditionExtension(expression))
       default:throw new Error('Unsupported template expression: '+type)
     }
   }
@@ -63,13 +71,13 @@ export function renderLegacy(code:string,version:string,fields:Record<string,Fie
     if(type==='+')return [...outputFields(a as Expression),...outputFields(b as Expression)]
     return []
   }
-  function render(list:Node[]):string {
+  function render(list:Node[],replacements:Record<string,string>={}):string {
     return list.map(([type,a,b,c])=>{
       switch(type){
-        case 'html':return String(a)
+        case 'html':return Object.entries(replacements).reduce((html,[from,to])=>html.replaceAll(from,escapeHTML(to)),String(a))
         case 'output':{const value=evaluate(a as Expression);for(const name of outputFields(a as Expression))printedFields.add(name);return escapeHTML(value)}
         case 'set':variables[String(a)]=evaluate(b as Expression);semanticVariables[String(a)]=evaluate(b as Expression,true);variableFields[String(a)]=outputFields(b as Expression);return ''
-        case 'if':dependencies(a as Expression);return render((evaluate(a as Expression,true)?b:c) as Node[])
+        case 'if':dependencies(a as Expression);return render((evaluate(a as Expression,true)?b:c) as Node[],{...replacements,...conditionExtension(a as Expression)?.replaceText})
         default:throw new Error('Unsupported template node: '+type)
       }
     }).join('')

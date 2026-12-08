@@ -5,6 +5,7 @@ mod security;
 mod records;
 mod template_tree;
 mod catalog_settings;
+mod catalog_migrations;
 mod form_revisions;
 mod study_availability;
 mod lifecycle;
@@ -15,7 +16,7 @@ mod instance;
 mod updater;
 use updater::{check_update,install_update};
 use repository::{Database,PatientInput,StudyInput,err};
-use security::{Security,Permission,AccountInput,User,ActorScope};
+use security::{Security,Permission,User,ActorScope};
 use serde_json::{Value,json};
 use tauri::{State,Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -24,12 +25,6 @@ fn read<T>(db:&Database,s:&Security,f:impl FnOnce()->Result<T,String>)->Result<T
 fn write<T>(db:&Database,s:&Security,permission:Permission,f:impl FnOnce(User)->Result<T,String>)->Result<T,String>{s.require(db,permission)?;db.automatic_backup()?;let _lock=maintenance::MAINTENANCE.lock().map_err(err)?;let user=s.require(db,permission)?;let _actor=ActorScope::new(user.id);f(user)}
 fn own_study(db:&Database,user:&User,id:i64)->Result<(),String>{if user.role=="doctor"{let study=db.study(id)?;if study["origin"]!="legacy"&&study["doctor_id"].as_i64()!=user.doctor_id{return Err("Врач может изменять только свои исследования.".into())}}Ok(())}
 #[tauri::command]async fn auth_status(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{db.ensure_schema()?;s.status(&db)}
-#[tauri::command]async fn setup_admin(db:State<'_,Database>,s:State<'_,Security>,input:AccountInput)->Result<User,String>{db.ensure_schema()?;let _lock=maintenance::MAINTENANCE.lock().map_err(err)?;s.setup(&db,input)}
-#[tauri::command]async fn auth_login(db:State<'_,Database>,s:State<'_,Security>,username:String,password:String)->Result<User,String>{let _lock=maintenance::MAINTENANCE.lock().map_err(err)?;s.login(&db,&username,&password)}
-#[tauri::command]async fn auth_logout(s:State<'_,Security>)->Result<(),String>{s.logout();Ok(())}
-#[tauri::command]async fn list_users(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{s.require(&db,Permission::Admin)?;db.users()}
-#[tauri::command]async fn save_user(db:State<'_,Database>,s:State<'_,Security>,input:AccountInput)->Result<i64,String>{write(&db,&s,Permission::Admin,|u|db.save_account(input,u.id))}
-#[tauri::command]async fn change_password(db:State<'_,Database>,s:State<'_,Security>,old_password:String,new_password:String)->Result<(),String>{let u=s.require(&db,Permission::Read)?;db.automatic_backup()?;let _lock=maintenance::MAINTENANCE.lock().map_err(err)?;db.change_password(u.id,&old_password,&new_password)?;s.logout();Ok(())}
 #[tauri::command]async fn database_info(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{read(&db,&s,||db.info())}
 #[tauri::command]async fn list_patients(db:State<'_,Database>,s:State<'_,Security>,query:String,gender:String,page:i64,page_size:i64,sort:Option<String>,direction:Option<String>)->Result<Value,String>{let sort=sort.as_deref().unwrap_or("lastStudy");let direction=direction.as_deref().unwrap_or(if sort=="lastStudy"{"desc"}else{"asc"});read(&db,&s,||db.patients(&query,&gender,page,page_size,sort,direction))}
 #[tauri::command]async fn patient_detail(db:State<'_,Database>,s:State<'_,Security>,id:i64)->Result<Value,String>{read(&db,&s,||db.patient(id))}
@@ -50,7 +45,7 @@ fn own_study(db:&Database,user:&User,id:i64)->Result<(),String>{if user.role=="d
 
 #[tauri::command]async fn create_backup(db:State<'_,Database>,s:State<'_,Security>)->Result<String,String>{s.require(&db,Permission::Admin)?;let _lock=maintenance::MAINTENANCE.lock().map_err(err)?;db.backup()}
 #[tauri::command]async fn list_backups(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{s.require(&db,Permission::Admin)?;db.backups()}
-#[tauri::command]async fn restore_backup(db:State<'_,Database>,s:State<'_,Security>,name:String,password:String)->Result<Value,String>{let user=s.require(&db,Permission::Admin)?;s.login(&db,&user.username,&password)?;s.require(&db,Permission::Admin)?;s.logout();match db.restore_backup(&name,user.id){Ok(safety)=>{s.logout();Ok(json!({"safetyCopy":safety}))},Err(e)=>Err(format!("AUTH_REQUIRED: Восстановление не выполнено: {e}"))}}
+#[tauri::command]async fn restore_backup(db:State<'_,Database>,s:State<'_,Security>,name:String)->Result<Value,String>{let user=s.require(&db,Permission::Admin)?;let safety=db.restore_backup(&name,user.id)?;Ok(json!({"safetyCopy":safety}))}
 #[tauri::command]async fn import_backup(db:State<'_,Database>,s:State<'_,Security>,path:String)->Result<String,String>{s.require(&db,Permission::Admin)?;db.import_backup(&path)}
 #[tauri::command]async fn list_audit(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{s.require(&db,Permission::Admin)?;db.audit_log()}
 #[tauri::command]async fn hidden_patients(db:State<'_,Database>,s:State<'_,Security>)->Result<Value,String>{s.require(&db,Permission::Admin)?;db.hidden_patients()}
@@ -82,7 +77,7 @@ fn main(){
   let result=(||{security.require(&db,Permission::Read)?;let id=request.uri().path().trim_start_matches('/').parse::<i64>().map_err(err)?;db.attachment_response(id,request.headers().get("range").and_then(|h|h.to_str().ok()))})();
   match result{Ok((body,mime,status,range,total))=>{let mut response=tauri::http::Response::builder().status(status).header("Content-Type",mime).header("Accept-Ranges","bytes").header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff").header("Access-Control-Allow-Origin","http://tauri.localhost").header("Content-Length",body.len());if let Some(range)=range{response=response.header("Content-Range",range)}else{let _=total;}response.body(body).unwrap()},Err(_)=>tauri::http::Response::builder().status(403).header("Cache-Control","no-store").body(Vec::new()).unwrap()}
  })
- .invoke_handler(tauri::generate_handler![check_update,install_update,auth_status,setup_admin,auth_login,auth_logout,list_users,save_user,change_password,database_info,sync_catalog_sections,catalog_settings,save_catalog_settings,list_patients,patient_detail,study_detail,user_templates,mutate_template_tree,create_user_template,save_user_template,save_patient,save_study,list_studies,set_study_deleted,set_bundle_deleted,validate_bundle_print,create_backup,list_backups,restore_backup,import_backup,list_audit,hidden_patients,set_patient_hidden,decision_options,statistics_options,statistics,statistics_details,export_statistics,export_statistics_details,create_bundle,patient_bundles,bundle_detail,list_attachments,import_attachment,remove_attachment,export_attachment,list_doctors,save_doctor])
+ .invoke_handler(tauri::generate_handler![check_update,install_update,auth_status,database_info,sync_catalog_sections,catalog_settings,save_catalog_settings,list_patients,patient_detail,study_detail,user_templates,mutate_template_tree,create_user_template,save_user_template,save_patient,save_study,list_studies,set_study_deleted,set_bundle_deleted,validate_bundle_print,create_backup,list_backups,restore_backup,import_backup,list_audit,hidden_patients,set_patient_hidden,decision_options,statistics_options,statistics,statistics_details,export_statistics,export_statistics_details,create_bundle,patient_bundles,bundle_detail,list_attachments,import_attachment,remove_attachment,export_attachment,list_doctors,save_doctor])
  .run(tauri::generate_context!()).expect("Unable to start application");
 }
 

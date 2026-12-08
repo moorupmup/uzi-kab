@@ -1,0 +1,18 @@
+{
+  "inputOrder": true,
+  "selectConfirmation": true,
+  "sameSelectValue": true,
+  "textareaNewline": true,
+  "segmentedDate": true,
+  "skipReadonlyAndHidden": true,
+  "referenceDialogs": true,
+  "conditionalFields": true,
+  "noImplicitSave": true,
+  "compositionAndRepeat": true,
+  "teardown": true,
+  "widths": [
+    1440,
+    960
+  ],
+  "pageErrors": []
+}

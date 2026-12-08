@@ -68,6 +68,18 @@ describe('Explicit calculations',()=>{
 })
 
 describe('Automatic calculations',()=>{
+  it('keeps directly entered spleen area when copying or recalculating a revised form',()=>{
+    const cases:Record<string,string>[]=[{},{sel_dl:'90',sel_tol:'40',sel_sh:'50'}]
+    for(const dimensions of cases){
+      const input=fields({jelch_dl:'60',jelch_tol:'20',jelch_sh:'30',sel_obem:'42,5',...dimensions})
+      recalculateAutomatic('brooho',input,undefined,'1',['sel_obem'])
+      expect(input.sel_obem.value).toBe('42,5');expect(input.jelch_ob.value).toBe('18.83')
+      input.jelch_sh.value=''
+      recalculateAutomatic('brooho',input,'jelch_sh','1',['sel_obem'])
+      expect(input.sel_obem.value).toBe('42,5');expect(input.jelch_ob).toBeUndefined()
+      expect(input._calculation_pending).toBeUndefined()
+    }
+  })
   it('calculates complete organs independently and clears stale results after edits',()=>{
     const input=fields({jelch_dl:'60',jelch_tol:'20',jelch_sh:'30',sel_dl:'90',sel_obem:'999'})
     recalculateAutomatic('brooho',input)

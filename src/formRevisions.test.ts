@@ -7,6 +7,22 @@ import type {FieldDefinition,FormSnapshot} from './types'
 
 const original=(version='1'):FormSnapshot=>({code:'brooho',version,configurationRevision:0,definitions:(catalog as Record<string,FieldDefinition[]>)['brooho_'+version]})
 describe('Shipped abdominal form revisions',()=>{
+ it('prints details for a non-dilated collecting system without changing its meaning or old documents',()=>{
+  const snapshot=reviseForm(original())
+  for(const side of ['r','l']){
+   const fields=formFields({r_pochka:{value:'670',type:'select'},l_pochka:{value:'670',type:'select'},[`${side}_chash`]:{value:'139',type:'select'},[`${side}_chash_check`]:{value:'110',type:'checkbox'},[`${side}_chash_local`]:{value:'174',type:'select'},[`${side}_chash_size`]:{value:'4,5',type:'string'},[`${side}_lohanki`]:{value:'111',type:'checkbox'},[`${side}_lohan_size`]:{value:'7,5',type:'string'}},snapshot)
+   const revised=renderLegacy('brooho','1',fields,snapshot)
+   expect(revised.supported).toBe(true);expect(revised.unknownValues).toEqual([])
+   expect(revised.html).toContain('не расширена');expect(revised.html).toContain('Дополнительные параметры:')
+   for(const size of ['4,5','7,5'])expect(revised.html).toContain(size)
+   expect(revised.html).not.toContain('за счет')
+   const archived=renderLegacy('brooho','1',fields,original())
+   for(const size of ['4,5','7,5'])expect(archived.html).not.toContain(size)
+   fields[`${side}_chash`]=formFields({[`${side}_chash`]:{value:'140',type:'select'}},snapshot)[`${side}_chash`]
+   const expanded=renderLegacy('brooho','1',fields,snapshot)
+   expect(expanded.html).toContain('за счет');expect(expanded.html).toContain('4,5')
+  }
+ })
  it('keeps the archive catalog intact while supplying all requested fields and choices',()=>{
   for(const version of ['1']){
    const old=original(version),before=JSON.stringify(old),current=reviseForm(old),field=(key:string)=>current.definitions.find(d=>d.key===key)!

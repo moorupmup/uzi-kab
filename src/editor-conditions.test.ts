@@ -22,11 +22,29 @@ describe('Legacy editor availability',()=>{
 
 describe('Original abdominal layout conditions',()=>{
  const definitions=reviseForm({code:'brooho',version:'1',configurationRevision:0,definitions:catalog.brooho_1 as FieldDefinition[]}).definitions
+ it('opens collecting-system details for either explicit choice and keeps hidden values without opening blank or absent organs',()=>{
+  for(const side of ['r','l']){
+   const detailKeys=[`${side}_chash_check`,`${side}_chash_local`,`${side}_chash_size`,`${side}_lohanki`,`${side}_lohan_size`]
+   const fields:Record<string,FieldValue>={[`${side}_chash`]:{value:'139',type:'select'},[`${side}_chash_size`]:{value:'5',type:'string'}}
+   const visible=()=>originalAbdominalFields(definitions,fields).map(d=>d.key)
+   for(const value of ['139','140']){
+    fields[`${side}_chash`].value=value
+    expect(visible()).toEqual(expect.arrayContaining(detailKeys))
+   }
+   fields[`${side}_chash`].value=''
+   for(const key of detailKeys)expect(visible()).not.toContain(key)
+   fields[`${side}_chash`].value='139';fields[`${side}_pochka`]={value:'676',type:'select'}
+   for(const key of detailKeys)expect(visible()).not.toContain(key)
+   expect(fields[`${side}_chash_size`].value).toBe('5')
+   const old=originalAbdominalFields(catalog.brooho_1 as FieldDefinition[],{[`${side}_chash`]:{value:'139',type:'select'}}).map(d=>d.key)
+   for(const key of detailKeys)expect(old).not.toContain(key)
+  }
+ })
  it('restores revised-away controls and matches every combination of the nested source branches',()=>{
    for(const struktura of ['124','555','125'])for(const one_o of ['','631'])for(const many_o of ['','632'])for(const forma_izm of ['654','655','656','657'])for(const pod_jel of ['666','667','668'])for(const selez of ['1016','1018'])for(const r_pochka of ['670','673','676']){
      const values={struktura,one_o,many_o,forma_izm,pod_jel,selez,r_pochka,l_pochka:r_pochka,r_chash:'687',l_chash:'687'}
      const fields=Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value,type:'string'}]))
-     const expected=editorFields('brooho','1',catalog.brooho_1 as FieldDefinition[],fields,[]).map(d=>d.key)
+     const expected=editorFields('brooho','1',catalog.brooho_1 as FieldDefinition[],fields,[]).map(d=>d.key).filter(key=>!['sel_dl','sel_tol','sel_sh','r_tolsh_paren_2','r_tolsh_paren_3','l_tolsh_paren_2','l_tolsh_paren_3'].includes(key))
      expect(originalAbdominalFields(definitions,fields).map(d=>d.key).sort()).toEqual(expected.sort())
    }
  })

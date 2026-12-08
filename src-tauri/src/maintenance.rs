@@ -27,6 +27,7 @@ impl Database {
         self.cleanup_empty_orphans(&c)?;
         self.migrate_doctors(&c)?;
         self.migrate_decisions(&c)?;
+        self.migrate_catalog_names(&c)?;
         Ok(())
     }
     fn cleanup_empty_orphans(&self,c:&Connection)->Result<(),String>{

@@ -6,6 +6,6 @@ export function editorFields(code:string,version:string,definitions:FieldDefinit
  const model=(models as unknown as Record<string,EditorModel>)[code.toLowerCase()+'_'+version]
  if(!model)return definitions.filter(d=>fallback.includes(d.key))
  const visibility={...model.initial}
- for(const rule of model.rules){const field=fields[rule.field];const value=(field?.baseValue==='__text'?field.value:field?.baseValue??field?.value)||rule.defaultValue||'';if(rule.id)visibility[rule.id]=value===rule.equals;else Object.assign(visibility,rule.outcomes?.[value]??rule.outcomes?.__other)}
+ for(const rule of model.rules){const field=fields[rule.field];const value=(field?.baseValue==='__text'?field.value:field?.baseValue??field?.value)||rule.defaultValue||'';if(rule.id)visibility[rule.id]=value===rule.equals||Boolean(field?.value&&definitions.find(d=>d.key===rule.field)?.conditionExtensions?.some(extension=>extension.equals===rule.equals&&extension.values.includes(value)));else Object.assign(visibility,rule.outcomes?.[value]??rule.outcomes?.__other)}
  return definitions.filter(d=>{const locations=model.fields[d.key];return locations?locations.some(parents=>parents.every(id=>visibility[id]!==false)):fallback.includes(d.key)})
 }

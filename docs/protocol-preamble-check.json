@@ -1,0 +1,57 @@
+{
+  "organizationHeader": true,
+  "organizationHeaderAllProtocols": true,
+  "abdominalConclusionLast": true,
+  "types": [
+    "brooho",
+    "ginekol",
+    "universal",
+    "moloch",
+    "pochki",
+    "shit",
+    "eho_kg"
+  ],
+  "archiveFallback": true,
+  "afterTitle": true,
+  "separateLines": true,
+  "editor": true,
+  "singlePrint": true,
+  "printFromEditor": true,
+  "bundlePrint": true,
+  "noDuplicatePrintedPreamble": true,
+  "noStudyMutations": true,
+  "widths": [
+    1440,
+    960
+  ],
+  "pageErrors": [],
+  "pdf": {
+    "single": {
+      "pages": 1,
+      "headerCount": 1,
+      "consentCount": 1,
+      "equipmentCount": 1,
+      "a4": true,
+      "insideMargins": true,
+      "abdominalConclusionLast": true
+    },
+    "from-editor": {
+      "pages": 1,
+      "headerCount": 1,
+      "consentCount": 1,
+      "equipmentCount": 1,
+      "a4": true,
+      "insideMargins": true,
+      "abdominalConclusionLast": true
+    },
+    "bundle": {
+      "pages": 7,
+      "headerCount": 7,
+      "consentCount": 7,
+      "equipmentCount": 7,
+      "a4": true,
+      "insideMargins": true,
+      "abdominalConclusionLast": true
+    }
+  }
+}

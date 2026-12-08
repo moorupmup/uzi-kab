@@ -42,7 +42,7 @@ export function calculateLegacy(code:string,fields:Record<string,FieldValue>):Re
 }
 
 // Recalculate independent measurements as in the original onchange handlers.
-export function recalculateAutomatic(code:string,fields:Record<string,FieldValue>,changedKey?:string,version?:string){
+export function recalculateAutomatic(code:string,fields:Record<string,FieldValue>,changedKey?:string,version?:string,manualKeys:string[]=[]){
   code=code.toLowerCase()
   const groups:Record<string,string[][]>={
     shit:[['r_dolya_1','r_dolya_2','r_dolya_3'],['l_dolya_1','l_dolya_2','l_dolya_3']],
@@ -52,6 +52,9 @@ export function recalculateAutomatic(code:string,fields:Record<string,FieldValue
   }
   let activeGroups=groups[code]||[]
   let outputs=calculatedKeys[code]||[]
+  // New form revisions may accept a measurement directly instead of deriving it.
+  activeGroups=activeGroups.filter((_,index)=>!manualKeys.includes(outputs[index]))
+  outputs=outputs.filter(key=>!manualKeys.includes(key))
   if(code==='ginekol'&&version==='1'){
     // This version computes ovarian volumes only.
     activeGroups=activeGroups.slice(0,2)

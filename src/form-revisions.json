@@ -1,11 +1,12 @@
 {
   "brooho": {
-    "revision": 1,
+    "revision": 6,
     "versions": [
       "1"
     ],
     "editor": {
-      "hideDescription": true
+      "hideDescription": true,
+      "conclusionLast": true
     },
     "hiddenFields": [
       "one_o",
@@ -89,6 +90,62 @@
             "label": "нечеткие, ровные",
             "value": "123",
             "hidden": true
+          },
+          {
+            "value": "preset_brooho_contour_120_clear",
+            "label": "ровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_120_unclear",
+            "label": "ровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_unclear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_clear",
+            "label": "неровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_unclear",
+            "label": "неровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_unclear"
+            ]
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Ровность",
+            "values": [
+              "120",
+              "121"
+            ]
+          },
+          {
+            "label": "Чёткость",
+            "values": [
+              "preset_brooho_clear",
+              "preset_brooho_unclear"
+            ]
           }
         ]
       },
@@ -153,6 +210,62 @@
             "label": "нечеткие, ровные",
             "value": "123",
             "hidden": true
+          },
+          {
+            "value": "preset_brooho_contour_120_clear",
+            "label": "ровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_120_unclear",
+            "label": "ровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_unclear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_clear",
+            "label": "неровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_unclear",
+            "label": "неровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_unclear"
+            ]
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Ровность",
+            "values": [
+              "120",
+              "121"
+            ]
+          },
+          {
+            "label": "Чёткость",
+            "values": [
+              "preset_brooho_clear",
+              "preset_brooho_unclear"
+            ]
           }
         ]
       },
@@ -185,6 +298,62 @@
             "label": "нечеткие, ровные",
             "value": "123",
             "hidden": true
+          },
+          {
+            "value": "preset_brooho_contour_120_clear",
+            "label": "ровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_120_unclear",
+            "label": "ровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_unclear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_clear",
+            "label": "неровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_unclear",
+            "label": "неровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_unclear"
+            ]
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Ровность",
+            "values": [
+              "120",
+              "121"
+            ]
+          },
+          {
+            "label": "Чёткость",
+            "values": [
+              "preset_brooho_clear",
+              "preset_brooho_unclear"
+            ]
           }
         ]
       },
@@ -371,6 +540,321 @@
             "label": "нечеткие, ровные",
             "value": "123",
             "hidden": true
+          },
+          {
+            "value": "preset_brooho_contour_120_clear",
+            "label": "ровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_120_unclear",
+            "label": "ровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_unclear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_clear",
+            "label": "неровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_brooho_contour_121_unclear",
+            "label": "неровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_unclear"
+            ]
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Ровность",
+            "values": [
+              "120",
+              "121"
+            ]
+          },
+          {
+            "label": "Чёткость",
+            "values": [
+              "preset_brooho_clear",
+              "preset_brooho_unclear"
+            ]
+          }
+        ]
+      },
+      "pechen_str_text": {
+        "kind": "getTextInput"
+      },
+      "sel_dl": {
+        "hidden": true
+      },
+      "sel_tol": {
+        "hidden": true
+      },
+      "sel_sh": {
+        "hidden": true
+      },
+      "sel_obem": {
+        "calculated": false
+      },
+      "r_tolsh_paren_2": {
+        "hidden": true
+      },
+      "r_tolsh_paren_3": {
+        "hidden": true
+      },
+      "r_eho_paren": {
+        "selectGroups": [
+          {
+            "label": "Эхогенность",
+            "values": [
+              "716",
+              "717",
+              "718"
+            ]
+          },
+          {
+            "label": "Толщина",
+            "values": [
+              "preset_brooho_parenchyma_thin",
+              "preset_brooho_parenchyma_thick"
+            ]
+          }
+        ],
+        "options": [
+          {
+            "label": "не изменена",
+            "value": "716"
+          },
+          {
+            "label": "повышена",
+            "value": "717"
+          },
+          {
+            "label": "понижена",
+            "value": "718"
+          },
+          {
+            "value": "preset_brooho_parenchyma_thin",
+            "label": "истончена",
+            "baseValue": "__text"
+          },
+          {
+            "value": "preset_brooho_parenchyma_thick",
+            "label": "утолщена",
+            "baseValue": "__text"
+          },
+          {
+            "value": "preset_brooho_parenchyma_716_thin",
+            "label": "не изменена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "716",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_716_thick",
+            "label": "не изменена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "716",
+              "preset_brooho_parenchyma_thick"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_717_thin",
+            "label": "повышена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "717",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_717_thick",
+            "label": "повышена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "717",
+              "preset_brooho_parenchyma_thick"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_718_thin",
+            "label": "понижена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "718",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_718_thick",
+            "label": "понижена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "718",
+              "preset_brooho_parenchyma_thick"
+            ]
+          }
+        ]
+      },
+      "l_tolsh_paren_2": {
+        "hidden": true
+      },
+      "l_tolsh_paren_3": {
+        "hidden": true
+      },
+      "l_eho_paren": {
+        "selectGroups": [
+          {
+            "label": "Эхогенность",
+            "values": [
+              "716",
+              "717",
+              "718"
+            ]
+          },
+          {
+            "label": "Толщина",
+            "values": [
+              "preset_brooho_parenchyma_thin",
+              "preset_brooho_parenchyma_thick"
+            ]
+          }
+        ],
+        "options": [
+          {
+            "label": "не изменена",
+            "value": "716"
+          },
+          {
+            "label": "повышена",
+            "value": "717"
+          },
+          {
+            "label": "понижена",
+            "value": "718"
+          },
+          {
+            "value": "preset_brooho_parenchyma_thin",
+            "label": "истончена",
+            "baseValue": "__text"
+          },
+          {
+            "value": "preset_brooho_parenchyma_thick",
+            "label": "утолщена",
+            "baseValue": "__text"
+          },
+          {
+            "value": "preset_brooho_parenchyma_716_thin",
+            "label": "не изменена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "716",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_716_thick",
+            "label": "не изменена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "716",
+              "preset_brooho_parenchyma_thick"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_717_thin",
+            "label": "повышена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "717",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_717_thick",
+            "label": "повышена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "717",
+              "preset_brooho_parenchyma_thick"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_718_thin",
+            "label": "понижена, истончена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "718",
+              "preset_brooho_parenchyma_thin"
+            ]
+          },
+          {
+            "value": "preset_brooho_parenchyma_718_thick",
+            "label": "понижена, утолщена",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "718",
+              "preset_brooho_parenchyma_thick"
+            ]
+          }
+        ]
+      },
+      "r_chash": {
+        "conditionExtensions": [
+          {
+            "equals": "140",
+            "values": [
+              "139"
+            ],
+            "replaceText": {
+              "за счет": ". Дополнительные параметры:"
+            }
+          }
+        ]
+      },
+      "l_chash": {
+        "conditionExtensions": [
+          {
+            "equals": "140",
+            "values": [
+              "139"
+            ],
+            "replaceText": {
+              "за счет": ". Дополнительные параметры:"
+            }
           }
         ]
       }
