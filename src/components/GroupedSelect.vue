@@ -26,4 +26,8 @@ function change(index:number,value:string){emit('update:modelValue',selectGroupV
 <style scoped>
 .grouped-select { display:flex; flex-wrap:wrap; gap:12px; }
 .grouped-select>* { flex:1 1 140px; min-width:0; }
+@media(max-width:1100px){
+ .grouped-select :deep(button[role=combobox]){display:flex;min-height:54px}
+ .grouped-select :deep([data-slot=value]){white-space:normal;text-align:left;overflow-wrap:anywhere}
+}
 </style>

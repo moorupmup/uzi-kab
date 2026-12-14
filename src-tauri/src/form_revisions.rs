@@ -9,7 +9,13 @@ pub fn catalog(mut source:Value)->Value{
  for (key,definitions) in source.as_object_mut().unwrap(){
   let Some((code,version))=key.rsplit_once('_') else{continue};
   let Some(patch)=revision(code,version) else{continue};
-  for field in definitions.as_array_mut().unwrap(){
+  let list=definitions.as_array_mut().unwrap();
+  for addition in patch["additions"].as_array().into_iter().flatten(){
+   if let Some(index)=list.iter().position(|field|field["key"]==addition["after"]){
+    if !list.iter().any(|field|field["key"]==addition["key"]){list.insert(index+1,addition.clone());}
+   }
+  }
+  for field in list{
    let key=field["key"].as_str().unwrap().to_string();
    if let Some(properties)=patch["fields"][&key].as_object(){for (name,value) in properties{field[name]=value.clone();}}
    if patch["hiddenFields"].as_array().unwrap().iter().any(|v|v==&key){field["hidden"]=json!(true);}

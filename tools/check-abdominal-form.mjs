@@ -1,17 +1,11 @@
-import {createServer} from 'vite'
+import {formBrowser} from './form-browser.mjs'
 import {build} from 'esbuild'
-import {chromium,expect} from '@playwright/test'
+import {expect} from '@playwright/test'
 import fs from 'node:fs/promises'
 await fs.mkdir('.tools/abdominal-check',{recursive:true})
 await build({stdin:{contents:"import catalog from './src/catalog.json';import {reviseForm} from './src/formRevisions';export const original={code:'brooho',version:'1',configurationRevision:0,definitions:catalog.brooho_1};export const current=reviseForm(original);export {catalog}; export {default as models} from './src/editor-conditions.json';",resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',outfile:'.tools/abdominal-check/forms.mjs'})
 const {current,original,catalog,models}=await import('../.tools/abdominal-check/forms.mjs')
-const server=await createServer({plugins:[{name:'abdominal-test-transport',enforce:'pre',transform(code,id){
- if(id.endsWith('/src/api.ts'))return code.replace('export const desktop = isTauri()','export const desktop = true').replace('if (desktop)','if (false)')
- if(id.endsWith('/src/views/StudyEditor.vue'))return code.replace('if(desktop)unlistenClose=','if(false)unlistenClose=')
- if(id.endsWith('/src/components/AppUpdate.vue'))return code.replace("import { getVersion } from '@tauri-apps/api/app'","const getVersion=async()=>'1.1.0'").replace("import { listen, type UnlistenFn } from '@tauri-apps/api/event'","type UnlistenFn=()=>void;const listen=async()=>()=>{}")
-}}],server:{host:'127.0.0.1',port:24681}})
-await server.listen()
-const browser=await chromium.launch({channel:'msedge',headless:true})
+const {browser,server}=await formBrowser(24681)
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 let saved

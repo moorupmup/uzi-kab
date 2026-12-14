@@ -26,8 +26,8 @@ export function studyEditorDefinitions(key: string, definitions: FieldDefinition
   const separator = key.lastIndexOf('_')
   const visible = editorFields(key.slice(0, separator), key.slice(separator + 1), available, fields, available.map(field => field.key))
   const positions = new Map(sourceLayouts[key].rows.flatMap(([, ...keys]) => keys).map((field, index) => [field, index]))
-  return visible.sort((left, right) =>
-    (positions.get(left.key) ?? Infinity) - (positions.get(right.key) ?? Infinity))
+  return visible.filter(field=>field.key!=='polost_m_raz'||!field.unit||(fields.polost_m?.baseValue??fields.polost_m?.value)==='766').sort((left, right) =>
+    (positions.get(left.after??left.key) ?? Infinity) - (positions.get(right.after??right.key) ?? Infinity))
 }
 
 export function editorLayoutGroups(key: string, definitions: FieldDefinition[], fields: Record<string, FieldValue>) {
@@ -46,7 +46,11 @@ export function editorLayoutRows(key: string, fields: FieldDefinition[]) {
   const source = sourceLayouts[key]
   const fieldRows = new Map<string, SourceLayout['rows'][number]>()
   for (const row of source?.rows ?? []) {
-    for (const id of row.slice(1)) fieldRows.set(id, row)
+    for (const id of row.slice(1)) fieldRows.set(id, id==='payza'&&key==='ginekol_11'?[row[0],id,'payza_months']:row)
+  }
+  if(fields.some(field=>field.key==='endom_kontur'&&field.selectGroups)){
+    fieldRows.set('endom_kontur',['','endom_kontur'])
+    fieldRows.set('endom_kontur_text',['Уточнение','endom_kontur_text'])
   }
   const byKey = new Map(fields.map(field => [field.key, field]))
   const placed = new Set<string>()
@@ -69,6 +73,7 @@ export function editorLayoutRows(key: string, fields: FieldDefinition[]) {
 }
 
 export function editorFieldUnit(key: string, field: FieldDefinition) {
+  if(field.unit)return field.unit
   return key === abdominalKey ? abdominalUnit(field) : sourceLayouts[key]?.units[field.key] ?? ''
 }
 

@@ -184,6 +184,20 @@ impl Database {
         let form=if let Some(p)=basis{let old:Value=serde_json::from_str(p["fields_json"].as_str().unwrap_or("{}")).map_err(err)?;Self::load_form_snapshot(&tx,&old)?.unwrap_or(Self::original_form(&tx,p)?)}else{Self::current_form(&tx,input.template_id)?};
         if basis.is_none()&&input.form_revision.is_some_and(|v|Some(v)!=form["configurationRevision"].as_i64()){return Err("Настройки формы изменились. Откройте новое исследование заново.".into())}
         Self::canonical_form_fields(&mut input.fields,&form);
+        for field in form["definitions"].as_array().into_iter().flatten(){
+            if let Some(max)=field["maxInteger"].as_u64(){
+                let value=input.fields[field["key"].as_str().unwrap()]["value"].as_str().unwrap_or("");
+                if !value.is_empty() && (!value.bytes().all(|b|b.is_ascii_digit()) || value.parse::<u64>().map_or(true,|n|n>max)){
+                    return Err(format!("{}: введите целое число от 0 до {max}",field["label"].as_str().unwrap_or("Значение")))
+                }
+            }
+        }
+        let notice=match &previous {
+            None=>true,
+            Some(row)=>serde_json::from_str::<Value>(row["fields_json"].as_str().unwrap_or("{}")).map_err(err)?["_conclusion_notice"]["value"]=="1",
+        };
+        input.fields.as_object_mut().unwrap().remove("_conclusion_notice");
+        if notice {input.fields["_conclusion_notice"]=json!({"type":"meta","value":"1"});}
         input.template_version=Some(form["version"].as_str().unwrap_or("1").into());
         Self::save_form_snapshot(&tx,&mut input.fields,&form)?;
         let id=if let Some(id)=input.id {

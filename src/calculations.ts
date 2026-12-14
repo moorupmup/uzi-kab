@@ -34,7 +34,7 @@ export function calculateLegacy(code:string,fields:Record<string,FieldValue>):Re
     for(const [output,a,b,c] of groups){
       if(![a,b,c].some(k=>fields[k]?.value.trim()))continue
       const x=read(a),y=read(b),z=read(c)
-      put(output,output==='matka_ob'?Math.round((x+y+z)*(x+y+z)*(x+y+z)/60.79)/1000:Math.round(0.523*x*y*z/1000*100)/100)
+      put(output,Math.round(0.523*x*y*z/1000*100)/100)
     }
   }else throw new Error('В исходной программе для этой формы нет перенесённых числовых расчётов.')
   if(!Object.keys(result).length)throw new Error('Заполните размеры для расчёта.')
@@ -60,7 +60,7 @@ export function recalculateAutomatic(code:string,fields:Record<string,FieldValue
     activeGroups=activeGroups.slice(0,2)
     outputs=outputs.filter(key=>key!=='matka_ob')
   }
-  if(code==='brooho'&&changedKey){
+  if((code==='brooho'||code==='ginekol')&&changedKey){
     // Each original onchange handler updates only its own organ.
     outputs=outputs.filter((_,index)=>activeGroups[index].includes(changedKey))
     activeGroups=activeGroups.filter(keys=>keys.includes(changedKey))

@@ -13,6 +13,7 @@ mod doctors;
 mod reports;
 mod decisions;
 mod instance;
+mod patient_history;
 mod updater;
 use updater::{check_update,install_update};
 use repository::{Database,PatientInput,StudyInput,err};
@@ -77,7 +78,7 @@ fn main(){
   let result=(||{security.require(&db,Permission::Read)?;let id=request.uri().path().trim_start_matches('/').parse::<i64>().map_err(err)?;db.attachment_response(id,request.headers().get("range").and_then(|h|h.to_str().ok()))})();
   match result{Ok((body,mime,status,range,total))=>{let mut response=tauri::http::Response::builder().status(status).header("Content-Type",mime).header("Accept-Ranges","bytes").header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff").header("Access-Control-Allow-Origin","http://tauri.localhost").header("Content-Length",body.len());if let Some(range)=range{response=response.header("Content-Range",range)}else{let _=total;}response.body(body).unwrap()},Err(_)=>tauri::http::Response::builder().status(403).header("Cache-Control","no-store").body(Vec::new()).unwrap()}
  })
- .invoke_handler(tauri::generate_handler![check_update,install_update,auth_status,database_info,sync_catalog_sections,catalog_settings,save_catalog_settings,list_patients,patient_detail,study_detail,user_templates,mutate_template_tree,create_user_template,save_user_template,save_patient,save_study,list_studies,set_study_deleted,set_bundle_deleted,validate_bundle_print,create_backup,list_backups,restore_backup,import_backup,list_audit,hidden_patients,set_patient_hidden,decision_options,statistics_options,statistics,statistics_details,export_statistics,export_statistics_details,create_bundle,patient_bundles,bundle_detail,list_attachments,import_attachment,remove_attachment,export_attachment,list_doctors,save_doctor])
+ .invoke_handler(tauri::generate_handler![patient_history::open_patient_history,patient_history::close_patient_history,patient_history::close_current_history,check_update,install_update,auth_status,database_info,sync_catalog_sections,catalog_settings,save_catalog_settings,list_patients,patient_detail,study_detail,user_templates,mutate_template_tree,create_user_template,save_user_template,save_patient,save_study,list_studies,set_study_deleted,set_bundle_deleted,validate_bundle_print,create_backup,list_backups,restore_backup,import_backup,list_audit,hidden_patients,set_patient_hidden,decision_options,statistics_options,statistics,statistics_details,export_statistics,export_statistics_details,create_bundle,patient_bundles,bundle_detail,list_attachments,import_attachment,remove_attachment,export_attachment,list_doctors,save_doctor])
  .run(tauri::generate_context!()).expect("Unable to start application");
 }
 

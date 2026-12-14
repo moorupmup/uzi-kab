@@ -16,9 +16,35 @@ export function resolveValue(field:FieldValue):string {
   return dictionary[field.value]??field.value
 }
 
+const plural=new Intl.PluralRules('ru')
+function duration(value:string|undefined,forms:[string,string,string]){
+  if(!value)return ''
+  const category=plural.select(Number(value))
+  return value+' '+forms[category==='one'?0:category==='few'?1:2]
+}
+// Extend only the shipped v11 print tree. The original nodes remain available to archives.
+function extendGynecology(list:Node[]):Node[]{
+  const filled=(name:string)=>['!', ['empty',['literal',name]]]
+  return list.flatMap<Node>(node=>{
+    const [type,condition,yes,no]=node
+    if(type==='html'&&condition===' лет.<br>')return [['html','.<br>']]
+    if(type==='html'&&condition===' cм3 ')return [['html',' см³ ']]
+    if(type!=='if')return [node]
+    const test=JSON.stringify(condition)
+    const length=filled('sheika_dl')
+    const thickness=filled('sheika_tol')
+    const dimensions=test===JSON.stringify(['||',length,filled('sheika_sh')])
+    const result:Node[]=[['if',dimensions?['||',condition,thickness]:condition,extendGynecology(yes as Node[]),extendGynecology(no as Node[])]]
+    if(test===JSON.stringify(length))result.push(['if',thickness,[['html',' Толщина '],['output',['get',['literal','sheika_tol']]],['html',' мм.']],[]])
+    return result
+  })
+}
+const gynecologyTemplate=extendGynecology(templates.ginekol_11)
+
 export function renderLegacy(code:string,version:string,fields:Record<string,FieldValue>,snapshot?:FormSnapshot) {
   const key=code.toLowerCase()+'_'+version
-  const nodes=templates[key]
+  const revisedGynecology=key==='ginekol_11'&&snapshot?.definitions.some(field=>field.key==='payza_months')
+  const nodes=revisedGynecology?gynecologyTemplate:templates[key]
   if(!nodes)return {supported:false,html:'',unknownValues:[] as string[],activeFields:[] as string[]}
   const values:Record<string,string>={},semantics:Record<string,string>={},variables:Record<string,unknown>={},semanticVariables:Record<string,unknown>={}
   const unknownValues:string[]=[]
@@ -32,6 +58,12 @@ export function renderLegacy(code:string,version:string,fields:Record<string,Fie
     if(['select','checkbox'].includes(field.type)&&field.value&&field.value!=='0'&&!free&&base!=='0'&&!(base in dictionary))unknownValues.push(name)
   }
   const definitions=snapshot?.code.toLowerCase()===code.toLowerCase()&&snapshot.version===version?snapshot.definitions:[]
+  if(revisedGynecology){
+    const years=values.payza?.trim(),months=values.payza_months?.trim()
+    values.payza=semantics.payza=[duration(years,['год','года','лет']),duration(months,['месяц','месяца','месяцев'])].filter(Boolean).join(' ')
+    const size=values.polost_m_raz?.trim()
+    values.polost_m_raz=size&&(fields.polost_m?.baseValue??fields.polost_m?.value)==='766'?size.replace(/\s*мм\.?$/i,'')+' мм':''
+  }
   function conditionExtension(expression:Expression){
     const [type,left,right]=expression
     if(type!=='equals'||!Array.isArray(left)||left[0]!=='get'||!Array.isArray(left[1])||left[1][0]!=='literal'||!Array.isArray(right)||right[0]!=='literal')return
@@ -83,8 +115,9 @@ export function renderLegacy(code:string,version:string,fields:Record<string,Fie
     }).join('')
   }
   try{let html=render(nodes)
+    if(revisedGynecology)html=html.replaceAll(' мм .<br>',' мм.<br>')
     const freeFields=Object.entries(fields).filter(([name,field])=>!name.startsWith('_')&&field.baseValue==='__text'&&field.value&&field.label)
-    const visible=new Set(editorFields(code,version,freeFields.map(([name,field])=>({key:name,label:field.caption||name,kind:'getSelect',valueType:field.type})),fields,[...activeFields]).map(d=>d.key))
+    const visible=new Set(editorFields(code,version,[...definitions,...freeFields.map(([name,field])=>({key:name,label:field.caption||name,kind:'getSelect',valueType:field.type}))],fields,[...activeFields]).map(d=>d.key))
     const additional=freeFields.filter(([name])=>!printedFields.has(name)&&visible.has(name))
     if(additional.length)html+='<dl class="archive-fields">'+additional.map(([name,field])=>'<div><dt>'+escapeHTML(field.caption||name)+'</dt><dd>'+escapeHTML(field.label)+'</dd></div>').join('')+'</dl>'
     return {supported:true,html,unknownValues,activeFields:[...activeFields]}}

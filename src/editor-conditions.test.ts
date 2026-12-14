@@ -41,11 +41,22 @@ describe('Original abdominal layout conditions',()=>{
   }
  })
  it('restores revised-away controls and matches every combination of the nested source branches',()=>{
-   for(const struktura of ['124','555','125'])for(const one_o of ['','631'])for(const many_o of ['','632'])for(const forma_izm of ['654','655','656','657'])for(const pod_jel of ['666','667','668'])for(const selez of ['1016','1018'])for(const r_pochka of ['670','673','676']){
+   for(const struktura of ['124','555','125'])for(const one_o of ['','631'])for(const many_o of ['','632'])for(const forma_izm of ['654','655','656','657'])for(const pod_jel of ['666','667','668'])for(const selez of ['1016','1018'])for(const r_pochka of ['670','673','675']){
      const values={struktura,one_o,many_o,forma_izm,pod_jel,selez,r_pochka,l_pochka:r_pochka,r_chash:'687',l_chash:'687'}
      const fields=Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value,type:'string'}]))
-     const expected=editorFields('brooho','1',catalog.brooho_1 as FieldDefinition[],fields,[]).map(d=>d.key).filter(key=>!['sel_dl','sel_tol','sel_sh','r_tolsh_paren_2','r_tolsh_paren_3','l_tolsh_paren_2','l_tolsh_paren_3'].includes(key))
+     const expected=editorFields('brooho','1',catalog.brooho_1 as FieldDefinition[],{...fields,l_pochka:{value:r_pochka==='673'?'675':r_pochka,type:'select'}},[]).map(d=>d.key).filter(key=>!['sel_dl','sel_tol','sel_sh','r_tolsh_paren_2','r_tolsh_paren_3','l_tolsh_paren_2','l_tolsh_paren_3'].includes(key))
      expect(originalAbdominalFields(definitions,fields).map(d=>d.key).sort()).toEqual(expected.sort())
+   }
+ })
+ it('varies both kidney positions independently, including duplicate labels',()=>{
+   const codes=['670','671','672','673','674','675','676','1053','1054']
+   for(const right of codes)for(const left of codes){
+     const visible=originalAbdominalFields(definitions,{r_pochka:{type:'select',value:right},l_pochka:{type:'select',value:left}}).map(d=>d.key)
+     for(const [side,position] of [['r',right],['l',left]]){
+       for(const key of ['razm_poch_1','razm_poch_2','kontur_poch','eho_paren','tolsh_paren_1','chash'])
+         expect(visible.includes(side+'_'+key),side+' '+position+' '+key).toBe(position!=='676')
+       expect(visible.includes(side+'_pochka_izm')).toBe(!['670','671','672'].includes(position))
+     }
    }
  })
  it('keeps visible fields in JSP order and every control appears exactly once',()=>{

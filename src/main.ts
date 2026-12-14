@@ -25,4 +25,12 @@ const router = createRouter({ history: createWebHashHistory(), routes: [
   { path: '/orphans', redirect: '/studies' },
   { path: '/bundles/:id', component: ()=>import('./views/BundleView.vue') }
 ] })
-createApp(App).use(createPinia()).use(router).use(ui).mount('#app')
+const historyWindow=location.hash.match(/^#\/patient-history\/(\d+)(?:\/(\d+))?$/)
+if(historyWindow){
+ const [,patientId,currentId]=historyWindow
+ void import('./views/PatientHistoryWindow.vue').then(({default:View})=>{
+  createApp(View,{patientId:Number(patientId),currentId:currentId?Number(currentId):undefined}).use(ui).mount('#app')
+ })
+}else{
+ createApp(App).use(createPinia()).use(router).use(ui).mount('#app')
+}

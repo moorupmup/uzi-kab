@@ -1,6 +1,6 @@
 {
   "brooho": {
-    "revision": 6,
+    "revision": 7,
     "versions": [
       "1"
     ],
@@ -178,6 +178,62 @@
             "label": "нечеткие, ровные",
             "value": "123",
             "hidden": true
+          },
+          {
+            "value": "preset_pod_contour_120_clear",
+            "label": "ровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_pod_contour_120_unclear",
+            "label": "ровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "120",
+              "preset_brooho_unclear"
+            ]
+          },
+          {
+            "value": "preset_pod_contour_121_clear",
+            "label": "неровные, четкие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_clear"
+            ]
+          },
+          {
+            "value": "preset_pod_contour_121_unclear",
+            "label": "неровные, нечёткие",
+            "baseValue": "__text",
+            "hidden": true,
+            "parts": [
+              "121",
+              "preset_brooho_unclear"
+            ]
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Ровность",
+            "values": [
+              "120",
+              "121"
+            ]
+          },
+          {
+            "label": "Чёткость",
+            "values": [
+              "preset_brooho_clear",
+              "preset_brooho_unclear"
+            ]
           }
         ]
       },
@@ -857,7 +913,135 @@
             }
           }
         ]
+      },
+      "r_pochka": {
+        "conditionAliases": {
+          "1053": "675",
+          "1054": "675",
+          "673": "675",
+          "674": "675"
+        }
+      },
+      "l_pochka": {
+        "conditionAliases": {
+          "1053": "675",
+          "1054": "675",
+          "673": "675",
+          "674": "675"
+        }
       }
     }
+  },
+  "ginekol": {
+    "revision": 1,
+    "versions": [
+      "11"
+    ],
+    "editor": {
+      "conclusionLast": true
+    },
+    "hiddenFields": [],
+    "fields": {
+      "polost_m_raz": {
+        "unit": "мм"
+      },
+      "endom_kontur": {
+        "options": [
+          {
+            "label": "четкие",
+            "value": "760"
+          },
+          {
+            "label": "нечеткие",
+            "value": "761"
+          },
+          {
+            "label": "не деформированы",
+            "value": "762"
+          },
+          {
+            "label": "деформированы",
+            "value": "763"
+          },
+          {
+            "label": "четкие, не деформированы",
+            "value": "endom_760_762",
+            "parts": [
+              "760",
+              "762"
+            ],
+            "hidden": true,
+            "baseValue": "__text"
+          },
+          {
+            "label": "четкие, деформированы",
+            "value": "endom_760_763",
+            "parts": [
+              "760",
+              "763"
+            ],
+            "hidden": true,
+            "baseValue": "__text"
+          },
+          {
+            "label": "нечеткие, не деформированы",
+            "value": "endom_761_762",
+            "parts": [
+              "761",
+              "762"
+            ],
+            "hidden": true,
+            "baseValue": "__text"
+          },
+          {
+            "label": "нечеткие, деформированы",
+            "value": "endom_761_763",
+            "parts": [
+              "761",
+              "763"
+            ],
+            "hidden": true,
+            "baseValue": "__text"
+          }
+        ],
+        "selectGroups": [
+          {
+            "label": "Чёткость",
+            "values": [
+              "760",
+              "761"
+            ]
+          },
+          {
+            "label": "Деформация",
+            "values": [
+              "762",
+              "763"
+            ]
+          }
+        ]
+      }
+    },
+    "additions": [
+      {
+        "after": "payza",
+        "key": "payza_months",
+        "kind": "getSizeInput",
+        "valueType": "string",
+        "group": "",
+        "label": "Менопауза, полных месяцев",
+        "unit": "мес",
+        "maxInteger": 11
+      },
+      {
+        "after": "sheika_dl",
+        "key": "sheika_tol",
+        "kind": "getSizeInput",
+        "valueType": "string",
+        "group": "Шейка матки",
+        "label": "Толщина",
+        "unit": "мм"
+      }
+    ]
   }
 }

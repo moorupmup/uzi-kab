@@ -26,6 +26,26 @@ fn source_gender(c:&Connection,code:&str)->Result<String,String>{
  fn config(db:&Database)->Value{Database::template_settings(&db.open().unwrap(),80).unwrap()}
  fn save(db:&Database,mut v:Value)->Result<Value,String>{v["formCode"]=v.get("formCode").cloned().unwrap_or(json!("brooho"));db.save_catalog_settings(serde_json::from_value(v).unwrap())}
  fn study(db:&Database,id:Option<i64>,kind:i64,fields:Value,source:Option<i64>)->i64{db.save_study(serde_json::from_value(json!({"id":id,"revision":id.map(|_|1),"patientId":1,"templateId":kind,"doctorId":1,"date":"2026-11-08","conclusion":"Тестовое заключение","addition":"","fields":fields,"status":"final","templateVersion":"1","sourceId":source})).unwrap()).unwrap()}
+ #[test]fn gynecology_and_notice_roundtrip(){
+  let db=fixture();
+  db.open().unwrap().execute("INSERT INTO templates VALUES(81,'Гинекология','GINEKOL')",[]).unwrap();
+  let fields=json!({"payza_months":{"type":"string","value":"0"},"sheika_tol":{"type":"string","value":"19"}});
+  let id=study(&db,None,81,fields.clone(),None);
+  let saved=db.study(id).unwrap();
+  assert_eq!(saved["formSnapshot"]["version"],"11");
+  assert!(saved["formSnapshot"]["definitions"].as_array().unwrap().iter().any(|d|d["key"]=="sheika_tol"));
+  assert_eq!(saved["fields"]["payza_months"]["value"],"0");
+  study(&db,Some(id),81,fields,None);
+  assert_eq!(db.study(id).unwrap()["fields"]["_conclusion_notice"]["value"],"1");
+  let old=study(&db,None,80,json!({}),None);
+  db.open().unwrap().execute("UPDATE studies SET fields_json='{}' WHERE id=?",[old]).unwrap();
+  study(&db,Some(old),80,json!({"_conclusion_notice":{"type":"meta","value":"1"}}),None);
+  assert!(db.study(old).unwrap()["fields"].get("_conclusion_notice").is_none());
+  let copy=study(&db,None,80,json!({}),Some(old));
+  assert_eq!(db.study(copy).unwrap()["fields"]["_conclusion_notice"]["value"],"1");
+  assert_eq!(db.study(copy).unwrap()["formSnapshot"],db.study(old).unwrap()["formSnapshot"]);
+  clean(db)
+ }
  #[test]fn settings_and_source_semantics_are_versioned_without_rewriting_documents(){
   let db=fixture();let before=study(&db,None,80,json!({"pechen":{"value":"81","type":"select"}}),None);let old=db.study(before).unwrap();let mut settings=config(&db);let original=catalog()["brooho_1"].as_array().unwrap().iter().find(|d|d["key"]=="pechen").unwrap()["options"].as_array().unwrap().clone();let first=original[0]["value"].as_str().unwrap();let mut choices:Vec<Value>=original.iter().map(|o|json!({"value":o["value"],"baseValue":o["value"],"label":o["label"],"hidden":false})).collect();choices[0]["label"]=json!("Новая подпись");choices.push(json!({"value":"custom_test","baseValue":first,"label":"Свой вариант","hidden":false}));settings["options"]["pechen"]=json!(choices);settings["name"]=json!("Новое название");let saved=save(&db,settings.clone()).unwrap();assert_eq!(saved["revision"],1);assert!(save(&db,settings).unwrap_err().contains("изменились"));
   assert_eq!(db.study(before).unwrap()["formSnapshot"],old["formSnapshot"]);assert_eq!(db.study(before).unwrap()["title"],"Брюшная полость");
@@ -56,7 +76,7 @@ fn source_gender(c:&Connection,code:&str)->Result<String,String>{
   c.execute_batch("INSERT INTO studies(id,patient_id,date,template_id,doctor_id,title,conclusion,addition,fields_json,origin,status,legacy_version) VALUES(900,1,'2026-11-01',80,1,'Прежний протокол','Тест','','{\"kontur\":{\"value\":\"122\",\"type\":\"select\"},\"one_o\":{\"value\":\"631\",\"type\":\"checkbox\"},\"description\":{\"value\":\"Старое описание\",\"type\":\"text\"}}','native','final','1');").unwrap();
   let schema=rows(&c,"SELECT sql FROM sqlite_master ORDER BY name",[]).unwrap();let old=db.study(900).unwrap();
   assert!(old["formSnapshot"]["editor"].is_null());
-  let form=Database::current_form(&c,80).unwrap();assert_eq!(form["presetRevision"],6);assert_eq!(form["editor"]["hideDescription"],true);
+  let form=Database::current_form(&c,80).unwrap();assert_eq!(form["presetRevision"],7);assert_eq!(form["editor"]["hideDescription"],true);
   assert_eq!(rows(&c,"SELECT sql FROM sqlite_master ORDER BY name",[]).unwrap(),schema);
   let defs=form["definitions"].as_array().unwrap();let field=|key:&str|defs.iter().find(|d|d["key"]==key).unwrap();
   assert_eq!(field("one_o")["hidden"],true);assert_eq!(field("m_seg8")["hidden"],true);assert_eq!(field("pechen_str_text")["hidden"],true);

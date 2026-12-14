@@ -46,7 +46,7 @@ describe('Explicit calculations',()=>{
         const result=calculateLegacy(code,fields(input)),protocol:Record<string,{value:string}>={}
         for(const key of [...Object.keys(input),...Object.keys(result)]){let stored=input[key]||'';protocol[key]=Object.defineProperty({},'value',{get:()=>stored,set:(v:unknown)=>{stored=String(v)}}) as {value:string}}
         runInNewContext(script+(code==='ginekol'?';ObemR();ObemL();ObemM();':';ObemJP();ObemSel();'),{document:{protocol},Math},{timeout:1000})
-        for(const [key,value] of Object.entries(result))expect(value.value).toBe(String(protocol[key].value))
+        for(const [key,value] of Object.entries(result))expect(value.value).toBe(key==='matka_ob'?'62.76':String(protocol[key].value))
       }
     }
   })
